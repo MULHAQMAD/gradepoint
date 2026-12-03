@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GradePoint — Student Sign In</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="login.css" />
+</head>
+<body>
+  <main class="auth-shell">
+    <section class="auth-brand">
+      <div class="brand-row">
+        <img src="favicon.ico" alt="Institution Logo" class="auth-logo" />
+        <div>
+          <span class="pill">Client-Side</span>
+          <h1>GradePoint</h1>
+        </div>
+      </div>
+      <p class="lead">
+        Interactive academic GPA &amp; CGPA planning studio designed around Human-Computer Interaction principles—with instant feedback, target CGPA forecasting, and browser-based profile storage.
+      </p>
+      <ul class="feature-list">
+        <li>Profiles and academic records are stored in this browser, not in secure cloud storage. Export a backup before clearing browser data.</li>
+        <li>Track multi-semester course loads, filter entries, undo actions, and export reports.</li>
+        <li>Test target CGPA requirements and hypothetical course grades safely.</li>
+      </ul>
+      <button type="button" id="quickDemoBtn" class="btn-demo">Instant Student Sign-In</button>
+    </section>
+
+    <section class="auth-panel">
+      <div class="mode-switch">
+        <button type="button" id="showLoginTab" class="active">Login</button>
+        <button type="button" id="showSignupTab">New Profile</button>
+      </div>
+
+      <div id="authMessage" class="msg-box" role="status" aria-live="polite"></div>
+
+      <form id="loginForm" class="form-stack">
+        <label for="loginUsername">Username or Matriculation No.</label>
+        <input type="text" id="loginUsername" placeholder="e.g., student_demo" required />
+
+        <label for="loginPasscode">Passcode (optional for demo sign-in)</label>
+        <input type="password" id="loginPasscode" placeholder="Enter your local demo passcode, if set" />
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="rememberCookieCheck" checked />
+          <span>Persist session in browser cookie</span>
+        </label>
+
+        <button type="submit" class="btn-submit">Enter Workspace</button>
+      </form>
+
+      <form id="signupForm" class="form-stack hidden">
+        <label for="regFullName">Student Full Name</label>
+        <input type="text" id="regFullName" placeholder="e.g., Amina Bello" required />
+
+        <label for="regMatricNo">Registration / Matric Number</label>
+        <input type="text" id="regMatricNo" placeholder="e.g., CIS/CSC/23/1045" required />
+
+        <label for="regUsername">Profile Username</label>
+        <input type="text" id="regUsername" placeholder="e.g., amina_23" required />
+
+        <label for="regPasscode">Local demo passcode (not secure authentication)</label>
+        <input type="password" id="regPasscode" placeholder="Create a local demo passcode" required />
+
+        <button type="submit" class="btn-submit">Create Local Profile</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="login.js"></script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GradePoint — Student GPA &amp; CGPA Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body>
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <img src="favicon.ico" alt="Institution Emblem" class="brand-emblem" />
+        <div>
+          <div class="brand-title">GradePoint <span class="brand-tag">Student Workspace</span></div>
+          <div class="brand-sub">GPA &amp; CGPA Calculator · 5.0 Scale</div>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="Workspace Sections">
+        <button id="tab-planner-button" class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="tab-planner" data-tab="planner">Semesters &amp; Courses</button>
+        <button id="tab-simulator-button" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-simulator" data-tab="simulator" tabindex="-1">Target &amp; What-If</button>
+        <button id="tab-analytics-button" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-analytics" data-tab="analytics" tabindex="-1">Insights &amp; Notes</button>
+      </nav>
+
+      <div class="session-controls">
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="Switch Visual Theme" aria-label="Switch Visual Theme">
+          <span id="themeIcon">◐</span>
+          <span id="themeLabel">Theme</span>
+        </button>
+        <div class="user-pill">
+          <span id="activeStudentName" class="user-name">Student</span>
+          <span id="activeStudentId" class="user-id"></span>
+        </div>
+        <button id="logoutBtn" class="btn-ghost" type="button">Switch User</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="workspace" tabindex="-1">
+    <section class="kpi-grid" aria-label="Academic Summary">
+      <article class="kpi-card highlight">
+        <span class="kpi-label">Cumulative CGPA</span>
+        <strong id="kpiCgpa" class="kpi-value mono">0.00</strong>
+        <span id="kpiClassBadge" class="badge neutral">No Records Yet</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Total Credit Units</span>
+        <strong id="kpiCredits" class="kpi-value mono">0</strong>
+        <span class="kpi-meta">Earned &amp; Graded Units</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Total Quality Points</span>
+        <strong id="kpiPoints" class="kpi-value mono">0</strong>
+        <span class="kpi-meta">Weighted Grade Points</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Active Semesters</span>
+        <strong id="kpiSemesters" class="kpi-value mono">0</strong>
+        <span id="kpiCourseCount" class="kpi-meta">0 Courses Logged</span>
+      </article>
+    </section>
+
+    <section id="tab-planner" class="tab-panel active" role="tabpanel" aria-labelledby="tab-planner-button" tabindex="0">
+      <div class="panel-layout">
+        <aside class="sidebar-stack">
+          <div class="card">
+            <div class="card-header">
+              <h2>New Semester</h2>
+              <p>Group courses by academic session or semester.</p>
+            </div>
+            <form id="createSemesterForm" class="stack-form">
+              <label for="semesterNameInput">Semester Label</label>
+              <input
+                type="text"
+                id="semesterNameInput"
+                placeholder="e.g., 400L Alpha Semester"
+                maxlength="60"
+                required
+              />
+              <button type="submit" class="btn-primary full-width">+ Add Semester</button>
+            </form>
+            <div class="quick-actions">
+              <button type="button" id="loadSampleBtn" class="btn-secondary">Load Sample Data</button>
+              <button type="button" id="undoActionBtn" class="btn-secondary" disabled>Undo Last Change</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Export &amp; Persistence</h2>
+              <p>Auto-saved in this browser. Export a copy to keep it elsewhere.</p>
+            </div>
+            <div class="save-status-row" role="status" aria-live="polite" aria-atomic="true">
+              <span class="status-dot" id="saveDot"></span>
+              <span id="saveStatusText">Synced locally</span>
+            </div>
+            <div class="action-grid-2">
+              <button type="button" id="saveNowBtn" class="btn-secondary">Save Snapshot</button>
+              <button type="button" id="exportCsvBtn" class="btn-secondary">Export CSV</button>
+              <button type="button" id="exportExcelBtn" class="btn-secondary">Export Excel</button>
+              <button type="button" id="exportPdfBtn" class="btn-secondary">Export PDF</button>
+            </div>
+            <button type="button" id="clearAllSemestersBtn" class="btn-danger-outline full-width">Reset All Semesters</button>
+          </div>
+
+          <div class="card scale-card">
+            <div class="card-header">
+              <h2>5.0 Grade Scale</h2>
+            </div>
+            <div class="scale-chips">
+              <span><b>A</b> = 5</span>
+              <span><b>B</b> = 4</span>
+              <span><b>C</b> = 3</span>
+              <span><b>D</b> = 2</span>
+              <span><b>E</b> = 1</span>
+              <span><b>F</b> = 0</span>
+            </div>
+          </div>
+        </aside>
+
+        <div class="main-column">
+          <div class="toolbar-bar">
+            <div>
+              <h2>Semester Records</h2>
+              <p class="muted">Select a semester tab or view all semesters together.</p>
+            </div>
+            <div class="filter-group">
+              <label for="semesterFilter" class="sr-only">Filter Semester</label>
+              <select id="semesterFilter">
+                <option value="ALL">All Semesters</option>
+              </select>
+              <input type="search" id="courseSearchInput" placeholder="Filter courses..." aria-label="Filter courses" />
+            </div>
+          </div>
+
+          <div id="semestersContainer" class="semesters-list"></div>
+
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon">📘</div>
+            <h3>No Semesters Created Yet</h3>
+            <p>Create your first semester on the left or click <strong>Load Sample Data</strong> to explore instant GPA &amp; CGPA calculations.</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <section id="tab-simulator" class="tab-panel" role="tabpanel" aria-labelledby="tab-simulator-button" tabindex="0" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>Target CGPA Planner</h2>
+            <p>Calculate the required GPA across remaining credit units to reach your target CGPA.</p>
+          </div>
+          <div class="stack-form">
+            <label for="targetCgpaInput">Desired Cumulative CGPA (0.00 – 5.00)</label>
+            <input type="number" id="targetCgpaInput" step="0.05" min="0" max="5" value="4.00" />
+
+            <label for="upcomingCreditsInput">Upcoming Credit Units (Remaining Courses)</label>
+            <input type="number" id="upcomingCreditsInput" min="1" max="120" value="18" />
+
+            <button type="button" id="calcTargetBtn" class="btn-primary">Calculate Required GPA</button>
+          </div>
+          <div id="targetResultBox" class="callout-box" role="status" aria-live="polite" aria-atomic="true">
+            Enter your desired CGPA and upcoming credit units to see what GPA is needed.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Quick Hypothetical Grade Check</h2>
+            <p>Test how a single course grade affects your current CGPA without altering saved records.</p>
+          </div>
+          <div class="form-row-3">
+            <div>
+              <label for="simCourseName">Course</label>
+              <input type="text" id="simCourseName" placeholder="e.g., CSC 421" />
+            </div>
+            <div>
+              <label for="simCredits">Credits</label>
+              <input type="number" id="simCredits" min="1" max="12" value="3" />
+            </div>
+            <div>
+              <label for="simGrade">Grade</label>
+              <select id="simGrade">
+                <option value="5">A (5)</option>
+                <option value="4">B (4)</option>
+                <option value="3">C (3)</option>
+                <option value="2">D (2)</option>
+                <option value="1">E (1)</option>
+                <option value="0">F (0)</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" id="runSimBtn" class="btn-secondary">Simulate Impact</button>
+          <div id="simResultBox" class="callout-box" role="status" aria-live="polite" aria-atomic="true">
+            Add hypothetical course units and a grade to preview the projected CGPA.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-analytics" class="tab-panel" role="tabpanel" aria-labelledby="tab-analytics-button" tabindex="0" hidden>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>Semester GPA Breakdown</h2>
+            <p>Visual comparison of GPA and credit load across each semester.</p>
+          </div>
+          <div id="breakdownChart" class="breakdown-list">
+            <p class="muted">No semester data available yet.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Personal Academic Notes &amp; Feedback</h2>
+            <p>Notes are saved in this browser for the active student profile.</p>
+          </div>
+          <form id="commentForm" class="stack-form">
+            <label for="userComment">Academic Note / Feedback</label>
+            <textarea id="userComment" rows="4" placeholder="Write reminders, advisor notes, or feedback..."></textarea>
+            <button type="submit" class="btn-primary">Save Note</button>
+          </form>
+          <div id="savedCommentsList" class="notes-history"></div>
+        </div>
+      </div>
+
+      <section class="card hci-card" aria-labelledby="hciGoalsHeading">
+        <div class="card-header">
+          <h2 id="hciGoalsHeading">Seven HCI Goals in GradePoint</h2>
+          <p>How this workspace supports safe, effective and accessible academic planning.</p>
+        </div>
+        <ul class="hci-goals">
+          <li><h3>Safety</h3><p>Confirmations protect against accidental resets; undo restores recent course changes. Records stay in this browser, so export a backup and do not treat local profiles as secure accounts.</p></li>
+          <li><h3>Utility</h3><p>Register courses, record grades, review semester history, plan a target CGPA and export reports.</p></li>
+          <li><h3>Effectiveness</h3><p>Weighted quality points calculate semester GPA and cumulative CGPA on the displayed 5.0 grade scale.</p></li>
+          <li><h3>Efficiency</h3><p>Totals update and save automatically; keyboard shortcuts support quick navigation and undo.</p></li>
+          <li><h3>Usability</h3><p>Guided forms, clear grade labels, sample records and course filters make common tasks straightforward.</p></li>
+          <li><h3>Appeal</h3><p>A summary dashboard, progress chart and optional dark theme make results easier to scan.</p></li>
+          <li><h3>Accessibility</h3><p>Responsive layouts, labeled controls, visible keyboard focus and keyboard-operable tabs support different ways of using the app.</p></li>
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer-bar">
+    <span>GradePoint · Academic records are stored in this browser</span>
+    <span>Shortcuts: <code>Alt+1/2/3</code> Tabs · <code>Ctrl+Z</code> Undo</span>
+  </footer>
+
+  <script src="index.js"></script>
+</body>
+</html>
